@@ -664,67 +664,54 @@ impl OpenCodeMonitorApplet {
                 let today_button = if self.state.display_mode == DisplayMode::Today {
                     button::suggested(today_label)
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 } else {
                     button::standard(today_label)
                         .on_press(Message::SelectDisplayMode(DisplayMode::Today))
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 };
 
                 let month_button = if self.state.display_mode == DisplayMode::Month {
                     button::suggested(month_label)
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 } else {
                     button::standard(month_label)
                         .on_press(Message::SelectDisplayMode(DisplayMode::Month))
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 };
 
                 let last_month_button = if self.state.display_mode == DisplayMode::LastMonth {
                     button::suggested(last_month_label)
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 } else {
                     button::standard(last_month_label)
                         .on_press(Message::SelectDisplayMode(DisplayMode::LastMonth))
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 };
 
                 let alltime_button = if self.state.display_mode == DisplayMode::AllTime {
                     button::suggested(alltime_label)
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 } else {
                     button::standard(alltime_label)
                         .on_press(Message::SelectDisplayMode(DisplayMode::AllTime))
                         .width(Length::Fill)
-                        .height(Length::Fill)
+                        .height(Length::Fixed(32.0))
                 };
 
                 // Create tab rows - first row with Today, Month, Last Month
                 // Second row with All Time button
                 // Wrap each button in a container with FillPortion to ensure equal width distribution
-                // Containers use Fill height to match the tallest button
                 let first_row_tabs = row()
-                    .push(
-                        container(today_button)
-                            .width(Length::FillPortion(1))
-                            .height(Length::Fill),
-                    )
-                    .push(
-                        container(month_button)
-                            .width(Length::FillPortion(1))
-                            .height(Length::Fill),
-                    )
-                    .push(
-                        container(last_month_button)
-                            .width(Length::FillPortion(1))
-                            .height(Length::Fill),
-                    )
+                    .push(container(today_button).width(Length::FillPortion(1)))
+                    .push(container(month_button).width(Length::FillPortion(1)))
+                    .push(container(last_month_button).width(Length::FillPortion(1)))
                     .spacing(8)
                     .width(Length::Fill);
 
