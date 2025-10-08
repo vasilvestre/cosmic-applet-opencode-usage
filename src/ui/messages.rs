@@ -43,6 +43,8 @@ pub enum Message {
     TogglePopup,
     /// Select a specific display mode (Today, Month, or `AllTime`)
     SelectDisplayMode(DisplayMode),
+    /// Select a display mode by entity ID from segmented control
+    SelectDisplayModeByEntity(cosmic::widget::segmented_button::Entity),
     /// Periodic timer tick for auto-refresh
     Tick,
     /// Open the viewer application

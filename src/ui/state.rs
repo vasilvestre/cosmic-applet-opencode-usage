@@ -69,6 +69,9 @@ pub enum DisplayMode {
     LastMonth,
 }
 
+/// Cache time-to-live in seconds (60 seconds for quick mode switching)
+const CACHE_TTL_SECONDS: i64 = 60;
+
 /// Application state holding panel state and metadata
 #[derive(Debug, Clone)]
 pub struct AppState {
@@ -86,6 +89,16 @@ pub struct AppState {
     pub month_usage: Option<UsageMetrics>,
     /// Last month's usage for panel display (cached)
     pub last_month_usage: Option<UsageMetrics>,
+    /// All-time usage for panel display (cached)
+    pub alltime_usage: Option<UsageMetrics>,
+    /// Timestamp when today's usage was cached
+    pub today_usage_cached_at: Option<DateTime<Utc>>,
+    /// Timestamp when this month's usage was cached
+    pub month_usage_cached_at: Option<DateTime<Utc>>,
+    /// Timestamp when last month's usage was cached
+    pub last_month_usage_cached_at: Option<DateTime<Utc>>,
+    /// Timestamp when all-time usage was cached
+    pub alltime_usage_cached_at: Option<DateTime<Utc>>,
 }
 
 impl AppState {
@@ -101,6 +114,11 @@ impl AppState {
             today_usage: None,
             month_usage: None,
             last_month_usage: None,
+            alltime_usage: None,
+            today_usage_cached_at: None,
+            month_usage_cached_at: None,
+            last_month_usage_cached_at: None,
+            alltime_usage_cached_at: None,
         }
     }
 
@@ -154,31 +172,69 @@ impl AppState {
     /// Update today's usage for panel display
     pub fn update_today_usage(&mut self, usage: UsageMetrics) {
         self.today_usage = Some(usage);
+        self.today_usage_cached_at = Some(Utc::now());
     }
 
     /// Clear today's usage cache
     pub fn clear_today_usage(&mut self) {
         self.today_usage = None;
+        self.today_usage_cached_at = None;
     }
 
     /// Update this month's usage for panel display
     pub fn update_month_usage(&mut self, usage: UsageMetrics) {
         self.month_usage = Some(usage);
+        self.month_usage_cached_at = Some(Utc::now());
     }
 
     /// Clear this month's usage cache
     pub fn clear_month_usage(&mut self) {
         self.month_usage = None;
+        self.month_usage_cached_at = None;
     }
 
     /// Update last month's usage for panel display
     pub fn update_last_month_usage(&mut self, usage: UsageMetrics) {
         self.last_month_usage = Some(usage);
+        self.last_month_usage_cached_at = Some(Utc::now());
     }
 
     /// Clear last month's usage cache
     pub fn clear_last_month_usage(&mut self) {
         self.last_month_usage = None;
+        self.last_month_usage_cached_at = None;
+    }
+
+    /// Update all-time usage for panel display
+    pub fn update_alltime_usage(&mut self, usage: UsageMetrics) {
+        self.alltime_usage = Some(usage);
+        self.alltime_usage_cached_at = Some(Utc::now());
+    }
+
+    /// Clear all-time usage cache
+    pub fn clear_alltime_usage(&mut self) {
+        self.alltime_usage = None;
+        self.alltime_usage_cached_at = None;
+    }
+
+    /// Checks if the cache for the given display mode is valid (not stale)
+    /// Returns true if cached data is fresh (within `CACHE_TTL_SECONDS`)
+    #[must_use]
+    pub fn is_cache_valid(&self, mode: DisplayMode) -> bool {
+        let cache_timestamp = match mode {
+            DisplayMode::Today => self.today_usage_cached_at,
+            DisplayMode::Month => self.month_usage_cached_at,
+            DisplayMode::LastMonth => self.last_month_usage_cached_at,
+            DisplayMode::AllTime => self.alltime_usage_cached_at,
+        };
+
+        match cache_timestamp {
+            None => false, // No cache means invalid
+            Some(cached_at) => {
+                let elapsed = Utc::now() - cached_at;
+                elapsed <= chrono::Duration::seconds(CACHE_TTL_SECONDS)
+            }
+        }
     }
 }
 
@@ -456,6 +512,204 @@ mod tests {
         let mode: DisplayMode =
             serde_json::from_str(&json).expect("should deserialize to DisplayMode::AllTime");
         assert_eq!(mode, DisplayMode::AllTime);
+    }
+
+    // Cache timestamp tests (TDD - RED PHASE)
+    #[test]
+    fn test_app_state_has_cache_timestamp_fields() {
+        let config = create_mock_config();
+        let state = AppState::new(config);
+
+        // Verify cache timestamp fields exist and are initially None
+        assert!(state.today_usage_cached_at.is_none());
+        assert!(state.month_usage_cached_at.is_none());
+        assert!(state.last_month_usage_cached_at.is_none());
+    }
+
+    #[test]
+    fn test_update_today_usage_sets_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        let before = Utc::now();
+        state.update_today_usage(usage);
+        let after = Utc::now();
+
+        // Timestamp should be set and within the test time range
+        assert!(state.today_usage_cached_at.is_some());
+        let timestamp = state.today_usage_cached_at.unwrap();
+        assert!(timestamp >= before && timestamp <= after);
+    }
+
+    #[test]
+    fn test_update_month_usage_sets_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        let before = Utc::now();
+        state.update_month_usage(usage);
+        let after = Utc::now();
+
+        assert!(state.month_usage_cached_at.is_some());
+        let timestamp = state.month_usage_cached_at.unwrap();
+        assert!(timestamp >= before && timestamp <= after);
+    }
+
+    #[test]
+    fn test_update_last_month_usage_sets_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        let before = Utc::now();
+        state.update_last_month_usage(usage);
+        let after = Utc::now();
+
+        assert!(state.last_month_usage_cached_at.is_some());
+        let timestamp = state.last_month_usage_cached_at.unwrap();
+        assert!(timestamp >= before && timestamp <= after);
+    }
+
+    #[test]
+    fn test_clear_today_usage_clears_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        state.update_today_usage(usage);
+        assert!(state.today_usage_cached_at.is_some());
+
+        state.clear_today_usage();
+        assert!(state.today_usage_cached_at.is_none());
+    }
+
+    #[test]
+    fn test_clear_month_usage_clears_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        state.update_month_usage(usage);
+        assert!(state.month_usage_cached_at.is_some());
+
+        state.clear_month_usage();
+        assert!(state.month_usage_cached_at.is_none());
+    }
+
+    #[test]
+    fn test_clear_last_month_usage_clears_timestamp() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        state.update_last_month_usage(usage);
+        assert!(state.last_month_usage_cached_at.is_some());
+
+        state.clear_last_month_usage();
+        assert!(state.last_month_usage_cached_at.is_none());
+    }
+
+    // Cache validation tests (TDD - RED PHASE)
+    #[test]
+    fn test_is_cache_valid_returns_false_when_cache_is_none() {
+        let config = create_mock_config();
+        let state = AppState::new(config);
+
+        // No cache timestamp means cache is invalid
+        assert!(!state.is_cache_valid(DisplayMode::Today));
+        assert!(!state.is_cache_valid(DisplayMode::Month));
+        assert!(!state.is_cache_valid(DisplayMode::LastMonth));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_true_when_cache_is_fresh() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        // Set fresh cache (just now)
+        state.update_today_usage(usage.clone());
+        state.update_month_usage(usage.clone());
+        state.update_last_month_usage(usage);
+
+        // Cache should be valid
+        assert!(state.is_cache_valid(DisplayMode::Today));
+        assert!(state.is_cache_valid(DisplayMode::Month));
+        assert!(state.is_cache_valid(DisplayMode::LastMonth));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_false_when_cache_is_stale() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        // Set cache with old timestamp (61 seconds ago, beyond CACHE_TTL_SECONDS)
+        state.update_today_usage(usage.clone());
+        state.today_usage_cached_at = Some(Utc::now() - chrono::Duration::seconds(61));
+
+        state.update_month_usage(usage.clone());
+        state.month_usage_cached_at = Some(Utc::now() - chrono::Duration::seconds(61));
+
+        state.update_last_month_usage(usage);
+        state.last_month_usage_cached_at = Some(Utc::now() - chrono::Duration::seconds(61));
+
+        // Cache should be invalid (stale)
+        assert!(!state.is_cache_valid(DisplayMode::Today));
+        assert!(!state.is_cache_valid(DisplayMode::Month));
+        assert!(!state.is_cache_valid(DisplayMode::LastMonth));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_true_at_ttl_boundary() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        // Set cache exactly at TTL boundary (59 seconds ago, just within CACHE_TTL_SECONDS)
+        state.update_today_usage(usage);
+        state.today_usage_cached_at = Some(Utc::now() - chrono::Duration::seconds(59));
+
+        // Cache should still be valid
+        assert!(state.is_cache_valid(DisplayMode::Today));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_false_for_all_time_mode_when_no_cache() {
+        let config = create_mock_config();
+        let state = AppState::new(config);
+
+        // AllTime mode should return false when there's no cached data
+        assert!(!state.is_cache_valid(DisplayMode::AllTime));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_true_for_all_time_mode_when_cache_is_fresh() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        // Set fresh cache for AllTime
+        state.update_alltime_usage(usage);
+
+        // Cache should be valid
+        assert!(state.is_cache_valid(DisplayMode::AllTime));
+    }
+
+    #[test]
+    fn test_is_cache_valid_returns_false_for_all_time_mode_when_cache_is_stale() {
+        let config = create_mock_config();
+        let mut state = AppState::new(config);
+        let usage = create_mock_usage_metrics();
+
+        // Set stale cache for AllTime (61 seconds ago)
+        state.update_alltime_usage(usage);
+        state.alltime_usage_cached_at = Some(Utc::now() - chrono::Duration::seconds(61));
+
+        // Cache should be invalid
+        assert!(!state.is_cache_valid(DisplayMode::AllTime));
     }
 
     // PanelState tests

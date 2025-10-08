@@ -29,7 +29,8 @@ pub struct UsagePart {
     #[serde(rename = "type")]
     pub event_type: String,
     pub tokens: Option<TokenUsage>,
-    pub cost: f64,
+    #[serde(default)]
+    pub cost: Option<f64>,
 }
 
 /// Error types for parsing operations
@@ -104,7 +105,7 @@ mod tests {
         assert_eq!(part.message_id, "msg_99ab2e8b7001ifpeClFcxb6yzU");
         assert_eq!(part.session_id, "ses_6654d2741ffet36HoSwYBXgCnH");
         assert_eq!(part.event_type, "step-finish");
-        assert_eq!(part.cost, 0.0);
+        assert_eq!(part.cost, Some(0.0));
 
         let tokens = part.tokens.expect("Should have tokens");
         assert_eq!(tokens.input, 26535);
@@ -138,7 +139,7 @@ mod tests {
 
         let tokens = part.tokens.expect("Should have tokens");
         assert_eq!(tokens.cache.read, 24781);
-        assert_eq!(part.cost, 0.5);
+        assert_eq!(part.cost, Some(0.5));
     }
 
     // Test 3: Deserialize without tokens field (should be None)
@@ -170,7 +171,7 @@ mod tests {
                 reasoning: 10,
                 cache: CacheUsage { write: 5, read: 15 },
             }),
-            cost: 0.25,
+            cost: Some(0.25),
         };
 
         let json = serde_json::to_string(&original).expect("Should serialize");
@@ -360,6 +361,6 @@ mod tests {
         assert_eq!(tokens.cache.write, 0);
         assert_eq!(tokens.cache.read, 0);
 
-        assert_eq!(part.cost, 0.0);
+        assert_eq!(part.cost, Some(0.0));
     }
 }

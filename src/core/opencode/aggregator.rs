@@ -1,6 +1,12 @@
 use crate::core::opencode::parser::UsagePart;
 use std::time::SystemTime;
 
+// Claude pricing (per million tokens)
+const INPUT_TOKEN_PRICE: f64 = 3.0 / 1_000_000.0;
+const OUTPUT_TOKEN_PRICE: f64 = 15.0 / 1_000_000.0;
+const CACHE_READ_PRICE: f64 = 0.30 / 1_000_000.0;
+const CACHE_WRITE_PRICE: f64 = 3.75 / 1_000_000.0;
+
 /// Aggregated usage metrics from `OpenCode`
 #[derive(Debug, Clone, PartialEq)]
 pub struct UsageMetrics {
@@ -49,9 +55,34 @@ impl UsageAggregator {
             self.total_reasoning_tokens += tokens.reasoning;
             self.total_cache_write_tokens += tokens.cache.write;
             self.total_cache_read_tokens += tokens.cache.read;
-            self.total_cost += part.cost;
+
+            // Calculate cost from tokens if not provided or if zero
+            // OpenCode stores cost=0.0 in JSON, requiring calculation
+            let cost = match part.cost {
+                Some(c) if c > 0.0 => c,
+                _ => Self::calculate_cost(
+                    tokens.input,
+                    tokens.output,
+                    tokens.cache.read,
+                    tokens.cache.write,
+                ),
+            };
+
+            self.total_cost += cost;
             self.interaction_count += 1;
         }
+    }
+
+    /// Calculate cost from token usage
+    /// Uses Claude pricing model
+    #[allow(clippy::cast_precision_loss)] // Acceptable for cost calculations with realistic token counts
+    fn calculate_cost(input: u64, output: u64, cache_read: u64, cache_write: u64) -> f64 {
+        let input_cost = input as f64 * INPUT_TOKEN_PRICE;
+        let output_cost = output as f64 * OUTPUT_TOKEN_PRICE;
+        let cache_read_cost = cache_read as f64 * CACHE_READ_PRICE;
+        let cache_write_cost = cache_write as f64 * CACHE_WRITE_PRICE;
+
+        input_cost + output_cost + cache_read_cost + cache_write_cost
     }
 
     /// Finalize and return the aggregated metrics
@@ -98,7 +129,7 @@ mod tests {
                 reasoning: 10,
                 cache: CacheUsage { write: 5, read: 15 },
             }),
-            cost: 0.25,
+            cost: Some(0.25),
         };
 
         aggregator.add_part(&part);
@@ -129,7 +160,7 @@ mod tests {
                 reasoning: 10,
                 cache: CacheUsage { write: 5, read: 15 },
             }),
-            cost: 0.25,
+            cost: Some(0.25),
         };
 
         let part2 = UsagePart {
@@ -146,7 +177,7 @@ mod tests {
                     read: 30,
                 },
             }),
-            cost: 0.50,
+            cost: Some(0.50),
         };
 
         let part3 = UsagePart {
@@ -160,7 +191,7 @@ mod tests {
                 reasoning: 5,
                 cache: CacheUsage { write: 2, read: 8 },
             }),
-            cost: 0.10,
+            cost: Some(0.10),
         };
 
         aggregator.add_part(&part1);
@@ -213,7 +244,7 @@ mod tests {
                     read: 24781,
                 },
             }),
-            cost: 0.0,
+            cost: Some(0.0),
         };
 
         aggregator.add_part(&part);
@@ -244,7 +275,7 @@ mod tests {
                     reasoning: 0,
                     cache: CacheUsage { write: 0, read: 0 },
                 }),
-                cost: 0.1,
+                cost: Some(0.1),
             };
             aggregator.add_part(&part);
         }
@@ -269,7 +300,7 @@ mod tests {
                 reasoning: 0,
                 cache: CacheUsage { write: 0, read: 0 },
             }),
-            cost: 0.123,
+            cost: Some(0.123),
         };
 
         let part2 = UsagePart {
@@ -283,7 +314,7 @@ mod tests {
                 reasoning: 0,
                 cache: CacheUsage { write: 0, read: 0 },
             }),
-            cost: 0.456,
+            cost: Some(0.456),
         };
 
         aggregator.add_part(&part1);
@@ -306,7 +337,7 @@ mod tests {
             session_id: "ses_test".to_string(),
             event_type: "step-start".to_string(),
             tokens: None,
-            cost: 0.0,
+            cost: Some(0.0),
         };
 
         aggregator.add_part(&part_without_tokens);

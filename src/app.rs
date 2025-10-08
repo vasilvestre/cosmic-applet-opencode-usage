@@ -16,12 +16,10 @@ use cosmic::{
     iced::{
         futures::SinkExt,
         platform_specific::shell::wayland::commands::popup::{destroy_popup, get_popup},
-        window, Alignment, Length, Limits, Subscription,
+        window, Alignment, Limits, Subscription,
     },
     iced_futures::stream,
-    widget::{
-        autosize, button, checkbox, column, container, icon, row, scrollable, text, text_input, Id,
-    },
+    widget::{autosize, button, checkbox, column, icon, row, scrollable, text, text_input, Id},
     Application, Element,
 };
 use std::sync::LazyLock;
@@ -299,6 +297,24 @@ impl OpenCodeMonitorApplet {
                             self.state.update_month_usage(usage.clone());
                         }
 
+                        // If we're in LastMonth mode, the main usage is last month's data - cache it
+                        if self.state.display_mode == DisplayMode::LastMonth {
+                            eprintln!(
+                                "[MetricsFetched] Caching last month usage from main metrics: ${:.2}",
+                                usage.total_cost
+                            );
+                            self.state.update_last_month_usage(usage.clone());
+                        }
+
+                        // If we're in AllTime mode, the main usage is all-time data - cache it
+                        if self.state.display_mode == DisplayMode::AllTime {
+                            eprintln!(
+                                "[MetricsFetched] Caching all-time usage from main metrics: ${:.2}",
+                                usage.total_cost
+                            );
+                            self.state.update_alltime_usage(usage.clone());
+                        }
+
                         self.state.update_success(usage);
 
                         // Update today's usage if provided
@@ -420,8 +436,37 @@ impl OpenCodeMonitorApplet {
                     // Don't block the UI if save fails - just log it
                 }
 
+                // Check if cache is valid before triggering a new fetch
+                if self.state.is_cache_valid(mode) {
+                    eprintln!(
+                        "[SelectDisplayMode] Using cached data for {mode:?} (cache is fresh)"
+                    );
+
+                    // Update panel state with cached data
+                    let cached_usage = match mode {
+                        DisplayMode::Today => self.state.today_usage.clone(),
+                        DisplayMode::Month => self.state.month_usage.clone(),
+                        DisplayMode::LastMonth => self.state.last_month_usage.clone(),
+                        DisplayMode::AllTime => self.state.alltime_usage.clone(),
+                    };
+
+                    if let Some(usage) = cached_usage {
+                        self.state.update_success(usage);
+                        return Task::none(); // No need to fetch, cache is fresh
+                    }
+                }
+
+                eprintln!(
+                    "[SelectDisplayMode] Cache invalid or missing for {mode:?}, triggering fetch"
+                );
                 // Trigger a refresh to fetch data for the new mode
                 Task::done(cosmic::Action::App(Message::FetchMetrics))
+            }
+            Message::SelectDisplayModeByEntity(_entity) => {
+                // This message is no longer used with the new button layout
+                // Keeping for backwards compatibility, but treating as no-op
+                eprintln!("[SelectDisplayModeByEntity] Message deprecated, using direct mode selection instead");
+                Task::none()
             }
             Message::SaveConfig => {
                 // Validate refresh interval
@@ -631,98 +676,62 @@ impl OpenCodeMonitorApplet {
                     DisplayMode::AllTime => "All-Time Usage",
                 };
 
-                // Create three tab buttons - always enabled to allow canceling long operations
-                // Show loading indicator on the active button when data is being fetched
+                // Show loading indicator when data is being fetched
                 let is_loading = self.state.panel_state.is_loading();
-
-                let today_label = if self.state.display_mode == DisplayMode::Today && is_loading {
-                    "..."
+                let loading_indicator = if is_loading {
+                    text("Loading...").size(12)
                 } else {
-                    "Today"
+                    text("").size(12)
                 };
 
-                let month_label = if self.state.display_mode == DisplayMode::Month && is_loading {
-                    "..."
-                } else {
-                    "Month"
-                };
+                // Create 2x2 grid of display mode using standard buttons with visual feedback
+                let current_mode = self.state.display_mode;
 
-                let last_month_label =
-                    if self.state.display_mode == DisplayMode::LastMonth && is_loading {
-                        "..."
-                    } else {
-                        "Last Month"
-                    };
+                let row1 = row()
+                    .push(
+                        if current_mode == DisplayMode::Today {
+                            button::suggested("Today")
+                        } else {
+                            button::standard("Today")
+                        }
+                        .on_press(Message::SelectDisplayMode(DisplayMode::Today)),
+                    )
+                    .push(
+                        if current_mode == DisplayMode::Month {
+                            button::suggested("Month")
+                        } else {
+                            button::standard("Month")
+                        }
+                        .on_press(Message::SelectDisplayMode(DisplayMode::Month)),
+                    )
+                    .spacing(8);
 
-                let alltime_label = if self.state.display_mode == DisplayMode::AllTime && is_loading
-                {
-                    "..."
-                } else {
-                    "All Time"
-                };
+                let row2 = row()
+                    .push(
+                        if current_mode == DisplayMode::LastMonth {
+                            button::suggested("Last Month")
+                        } else {
+                            button::standard("Last Month")
+                        }
+                        .on_press(Message::SelectDisplayMode(DisplayMode::LastMonth)),
+                    )
+                    .push(
+                        if current_mode == DisplayMode::AllTime {
+                            button::suggested("All Time")
+                        } else {
+                            button::standard("All Time")
+                        }
+                        .on_press(Message::SelectDisplayMode(DisplayMode::AllTime)),
+                    )
+                    .spacing(8);
 
-                let today_button = if self.state.display_mode == DisplayMode::Today {
-                    button::suggested(today_label)
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                } else {
-                    button::standard(today_label)
-                        .on_press(Message::SelectDisplayMode(DisplayMode::Today))
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                };
-
-                let month_button = if self.state.display_mode == DisplayMode::Month {
-                    button::suggested(month_label)
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                } else {
-                    button::standard(month_label)
-                        .on_press(Message::SelectDisplayMode(DisplayMode::Month))
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                };
-
-                let last_month_button = if self.state.display_mode == DisplayMode::LastMonth {
-                    button::suggested(last_month_label)
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                } else {
-                    button::standard(last_month_label)
-                        .on_press(Message::SelectDisplayMode(DisplayMode::LastMonth))
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                };
-
-                let alltime_button = if self.state.display_mode == DisplayMode::AllTime {
-                    button::suggested(alltime_label)
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                } else {
-                    button::standard(alltime_label)
-                        .on_press(Message::SelectDisplayMode(DisplayMode::AllTime))
-                        .width(Length::Fill)
-                        .height(Length::Fixed(32.0))
-                };
-
-                // Create tab rows - first row with Today, Month, Last Month
-                // Second row with All Time button
-                // Wrap each button in a container with FillPortion to ensure equal width distribution
-                let first_row_tabs = row()
-                    .push(container(today_button).width(Length::FillPortion(1)))
-                    .push(container(month_button).width(Length::FillPortion(1)))
-                    .push(container(last_month_button).width(Length::FillPortion(1)))
-                    .spacing(8)
-                    .width(Length::Fill);
-
-                let second_row_tabs = row().push(alltime_button).spacing(8);
+                let display_mode_control = column().push(row1).push(row2).spacing(8);
 
                 column()
                     .push(text(title).size(20))
                     .push(text("").size(4))
-                    .push(first_row_tabs)
-                    .push(text("").size(4))
-                    .push(second_row_tabs)
+                    .push(display_mode_control)
+                    .push(loading_indicator)
                     .push(text("").size(8))
                     .push(
                         row()
