@@ -457,6 +457,7 @@ mod tests {
     use std::fs;
     use std::io::Write;
     use std::path::{Path, PathBuf};
+    use std::time::Duration;
 
     /// Helper to create a temporary test directory
     fn create_test_dir(name: &str) -> PathBuf {
@@ -1235,7 +1236,6 @@ mod tests {
 
         // Create a file with explicit timestamp to ensure it's "today"
         // Use a time 1 hour into today to ensure it's after midnight
-        use std::time::Duration;
         let today_start = OpenCodeUsageReader::get_today_start();
         let one_hour_into_today = today_start + Duration::from_secs(3600);
 
