@@ -1,5 +1,7 @@
 # COSMIC OpenCode Usage
 
+> **Disclaimer:** This project is not built by the OpenCode team and is not affiliated with OpenCode or Anomaly Innovations, Inc. in any way. OpenCode is a trademark of Anomaly Innovations, Inc.
+
 A COSMIC panel applet that shows your OpenCode Go quota on Pop!_OS, COSMIC, and other Linux desktops.
 
 The panel label shows the three quota windows side by side, for example `5h 4% · 7d 93% · 30d 90%`. Click it to see each window with its progress bar and reset time:
