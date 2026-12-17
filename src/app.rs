@@ -306,13 +306,30 @@ impl cosmic::Application for AppModel {
     fn view(&self) -> Element<'_, Message> {
         let have_popup = self.popup;
         let label = panel_label(self.data.as_ref());
+        let (major, minor) = self.core.applet.suggested_padding(true);
+        let (hpad, vpad) = if self.core.applet.is_horizontal() {
+            (major, minor)
+        } else {
+            (minor, major)
+        };
+        let content = cosmic::widget::row()
+            .spacing(6)
+            .align_y(cosmic::iced::Alignment::Center)
+            .push(
+                cosmic::widget::icon::from_svg_bytes(include_bytes!(
+                    "../res/opencode-go-badge.svg"
+                ))
+                .icon()
+                .size(self.core.applet.suggested_size(true).1),
+            )
+            .push(self.core.applet.text(label));
 
         self.core
             .applet
             .autosize_window(
-                self.core
-                    .applet
-                    .text_button(self.core.applet.text(label), Message::Refresh)
+                button::custom(content)
+                    .padding([vpad, hpad])
+                    .class(cosmic::theme::Button::AppletIcon)
                     .on_press_down_with_rectange(move |offset, bounds| {
                         if let Some(id) = have_popup {
                             Message::Surface(destroy_popup(id))
