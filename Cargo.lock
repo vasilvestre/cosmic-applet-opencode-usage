@@ -1008,7 +1008,7 @@ dependencies = [
 
 [[package]]
 name = "cosmic-applet-opencode-usage"
-version = "0.3.0"
+version = "0.3.1"
 dependencies = [
  "libcosmic",
  "serde",

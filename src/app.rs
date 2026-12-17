@@ -162,10 +162,10 @@ fn popup_view(state: &AppModel) -> Element<'_, cosmic::Action<Message>> {
                 .align_y(cosmic::iced::Alignment::Center)
                 .push(
                     cosmic::widget::icon::from_svg_bytes(include_bytes!(
-                        "../res/icons/hicolor/64x64/apps/com.vasilvestre.CosmicAppletOpencodeUsage.svg"
+                        "../res/opencode-go-badge.svg"
                     ))
                     .icon()
-                    .size(36),
+                    .size(24),
                 )
                 .push(
                     cosmic::widget::column()
