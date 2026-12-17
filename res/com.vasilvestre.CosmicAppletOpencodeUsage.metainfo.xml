@@ -6,21 +6,25 @@
   <project_group>COSMIC</project_group>
   <developer_name>Vincent Silvestre</developer_name>
   <update_contact>vincent@silvestre.email</update_contact>
-  <url type="homepage"></url>
-  <url type="bugtracker"></url>
-  <name>COSMIC OpenCode Usage Tracker</name>
-  <summary>Track your OpenCode AI usage quota</summary>
+  <url type="homepage">https://github.com/vasilvestre/cosmic-applet-opencode-usage</url>
+  <url type="bugtracker">https://github.com/vasilvestre/cosmic-applet-opencode-usage/issues</url>
+  <name>COSMIC OpenCode Usage</name>
+  <summary>Show your OpenCode Go quota in the COSMIC panel</summary>
   <description>
-    <p>A COSMIC applet that displays your OpenCode AI usage and quota information in the panel</p>
+    <p>A COSMIC panel applet that shows the OpenCode Go rolling 5-hour, weekly, and monthly usage in the panel.</p>
+    <p>Click the applet to see the progress bar and reset time for each quota window, or open the OpenCode Console usage page.</p>
   </description>
   <launchable type="desktop-id">com.vasilvestre.CosmicAppletOpencodeUsage.desktop</launchable>
-  <icon type="remote" height="256" width="256">https://raw.githubusercontent.com/vsilvestre/cosmic-applet-opencode-usage/master/res/icons/hicolor/256x256/apps/com.vasilvestre.CosmicAppletOpencodeUsage.svg</icon>
-  <screenshots>
-  </screenshots>
+  <icon type="remote" height="256" width="256">https://raw.githubusercontent.com/vasilvestre/cosmic-applet-opencode-usage/main/res/icons/hicolor/256x256/apps/com.vasilvestre.CosmicAppletOpencodeUsage.svg</icon>
+  <keywords>
+    <keyword>OpenCode</keyword>
+    <keyword>OpenCode Go</keyword>
+    <keyword>quota</keyword>
+    <keyword>usage</keyword>
+    <keyword>COSMIC</keyword>
+    <keyword>applet</keyword>
+  </keywords>
   <provides>
-    <mimetypes>
-      <mimetype>text/plain</mimetype>
-    </mimetypes>
     <binaries>
       <binary>cosmic-applet-opencode-usage</binary>
     </binaries>

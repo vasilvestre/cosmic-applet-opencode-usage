@@ -1,105 +1,58 @@
-# COSMIC OpenCode Usage Tracker
+# COSMIC OpenCode Usage
 
-A COSMIC Desktop applet for tracking OpenCode/Claude Code usage metrics and token consumption.
+A COSMIC panel applet that shows your OpenCode Go quota on Pop!_OS, COSMIC, and other Linux desktops.
 
-## Features
+The panel label shows the three quota windows side by side, for example `5h 4% · 7d 93% · 30d 90%`. Click it to see each window with its progress bar and reset time:
 
-- **Real-time Token Tracking**: Monitor your OpenCode token usage from local storage files
-- **Aggregated Metrics**: View total input, output, reasoning, and cache tokens
-- **Cost Tracking**: Track estimated costs based on token usage
-- **System Panel Integration**: Quick access from the COSMIC panel
-- **Historical Data Viewer**: Dedicated viewer application for detailed usage statistics and charts
-- **One-Click Access**: Launch the viewer directly from the applet with the "View Stats" button
-- **Lightweight**: Minimal resource usage with efficient caching
+- 5 hours (rolling)
+- Week
+- Month
 
-## What is OpenCode?
+The applet refreshes every 60 seconds and shows a warning bar when a window reaches 70 % or 90 %.
 
-[OpenCode](https://github.com/sst/opencode) (formerly Claude Code) is an AI-powered coding assistant. This applet reads usage data from your local OpenCode installation to help you track token consumption and costs.
-
-## Requirements
-
-- COSMIC Desktop Environment
-- OpenCode installed with usage data in `~/.local/share/opencode/storage/part/`
-- Rust toolchain (for building)
+It reads the quota with `opencode api GET /api/experimental/usage/limits`, so it uses the same local OpenCode service and credentials as the `opencode` CLI. The endpoint covers the OpenCode Go subscription. Other connected accounts (GitHub Copilot, Kimi) do not expose a quota from the local server. The local endpoint does not expose a plan name such as Go, Go+, or Team, so the applet shows the Go badge and the workspace name.
 
 ## Install
 
-To install the COSMIC OpenCode Usage Tracker, you will need [just](https://github.com/casey/just). If you're on Pop!\_OS, you can install it with:
-
-```sh
-sudo apt install just
-```
-
-After you install it, you can run the following commands to build and install the applet:
+Build and install the applet with `just`:
 
 ```sh
 just build-release
 sudo just install
 ```
 
-## Usage
+Then add the applet in **Settings > Desktop > Panel > Add applet**, choose **COSMIC Applet OpenCode Usage**, and place it in the panel.
 
-After installation, the applet will appear in your COSMIC panel. Click it to view:
-- Total token usage (input, output, reasoning, cache)
-- Number of interactions
-- Estimated costs
-- Last updated timestamp
+To install for one user without `sudo`, copy the binary and desktop files into `~/.local`:
 
-## Utility Tools
-
-The project includes several utility examples for database management:
-
-### Backfill Historical Data
-If you're starting fresh or need to populate historical data:
 ```sh
-cargo run --example backfill_history
+just build-release
+install -Dm0755 target/release/cosmic-applet-opencode-usage ~/.local/bin/cosmic-applet-opencode-usage
+install -Dm0644 res/com.vasilvestre.CosmicAppletOpencodeUsage.desktop ~/.local/share/applications/com.vasilvestre.CosmicAppletOpencodeUsage.desktop
+for size in res/icons/hicolor/*/apps; do
+  install -Dm0644 "$size/com.vasilvestre.CosmicAppletOpencodeUsage.svg" \
+    "$HOME/.local/share/icons/hicolor/$(basename "$(dirname "$size")")/apps/com.vasilvestre.CosmicAppletOpencodeUsage.svg"
+done
 ```
-This scans your OpenCode storage files and creates daily snapshots based on file modification times, enabling proper week-over-week comparisons in the viewer.
 
-### Other Utilities
-- `check_database` - View database contents and verify snapshots
-- `collect_now` - Manually trigger a data collection
-- `clean_database` - Remove all snapshots from the database
-- `database_usage` - Check database file size and statistics
+The applet runs `opencode` from `PATH`. Make sure `opencode` is available in the panel environment, for example through a symlink in `~/.local/bin`.
 
 ## Development
 
-This project follows Test-Driven Development (TDD) principles. See the `features/` directory for detailed specifications and implementation tasks.
-
-### Setting Up Git Hooks
-
-To ensure code quality, install the pre-commit hooks that automatically check formatting and linting:
-
 ```sh
-./setup-hooks.sh
-```
-
-This will configure git to run the following checks before each commit:
-- **Code formatting** (`cargo +nightly fmt`)
-- **Linting** (`cargo clippy --all-features --all-targets -- -W clippy::pedantic`)
-
-To skip hooks in exceptional cases: `git commit --no-verify`
-
-### Manual Quality Checks
-
-Run these commands manually to check code quality:
-
-```sh
-# Format code
-just fmt
-
-# Run linting
-just lint
-
-# Run tests
-just test
-
-# Run all checks (like CI)
+just build-debug
 just check
+just fmt
+cargo test
 ```
-
-Refer to the [COSMIC documentation](https://pop-os.github.io/libcosmic/cosmic/) for more information on building COSMIC applets.
 
 ## License
 
-GPL-3.0
+GPL-3.0-only.
+
+Next:
+
+```sh
+just build-release
+sudo just install
+```

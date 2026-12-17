@@ -1,58 +1,30 @@
 [package]
 name = "cosmic-applet-opencode-usage"
-version = "0.1.0"
-edition = "2021"
+version = "0.3.0"
+edition = "2024"
 license = "GPL-3.0"
-rust-version = "1.80"
-description = "COSMIC Desktop applet for tracking OpenCode usage metrics"
+description = "COSMIC panel applet showing OpenCode Go quota"
+repository = "https://github.com/vasilvestre/cosmic-applet-opencode-usage"
+readme = "README.md"
+keywords = ["cosmic", "opencode", "quota", "applet", "linux"]
+categories = ["gui", "utility"]
 authors = ["vasilvestre <vsilvestre.pro@gmail.com>"]
-
-[lib]
-name = "cosmic_applet_opencode_usage"
-path = "src/lib.rs"
 
 [[bin]]
 name = "cosmic-applet-opencode-usage"
 path = "src/main.rs"
 
-[[bin]]
-name = "cosmic-applet-opencode-usage-viewer"
-path = "src/viewer/main.rs"
-
 [dependencies]
-i18n-embed-fl = "0.10.0"
-rust-embed = "8.3.0"
-serde = { version = "1.0", features = ["derive"] }
-chrono = { version = "0.4", features = ["serde"] }
-thiserror = "2.0"
-serde_json = "1.0"
-walkdir = "2.4"
-rayon = "1.10"
-num-format = { version = "0.4", features = ["with-system-locale"] }
-tokio = { version = "1", features = ["time", "sync", "macros"] }
-rusqlite = { version = "0.32", features = ["bundled"] }
-image = "0.25.6"
-tiny-skia = "0.11.4"
-
-[dependencies.libcosmic]
-git = "https://github.com/pop-os/libcosmic.git"
-default-features = false
-features = ["applet", "wayland"]
-
-[dependencies.cosmic-config]
-git = "https://github.com/pop-os/libcosmic.git"
-
-[dependencies.i18n-embed]
-version = "0.16.0"
-features = ["fluent-system", "desktop-requester"]
-
-[dev-dependencies]
-serde_json = "1.0"
-tempfile = "3.8"
-filetime = "0.2"
-
-# Uncomment to test a locally-cloned libcosmic
-# [patch.'https://github.com/pop-os/libcosmic']
-# libcosmic = { path = "../libcosmic" }
-# cosmic-config = { path = "../libcosmic/cosmic-config" }
-# cosmic-theme = { path = "../libcosmic/cosmic-theme" }
+# Cargo.lock pins cosmic-text 0.18.2, the API libcosmic rev 384e8f6 expects.
+# Run cargo update only together with a libcosmic bump.
+libcosmic = { git = "https://github.com/pop-os/libcosmic.git", rev = "384e8f6e219bb458720eafa5bb971b832c057f23", default-features = false, features = [
+    "applet",
+    "applet-token",
+    "multi-window",
+    "tokio",
+    "wayland",
+    "winit",
+] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["process"] }

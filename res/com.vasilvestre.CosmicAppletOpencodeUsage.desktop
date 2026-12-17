@@ -1,12 +1,13 @@
 [Desktop Entry]
 Name=COSMIC Applet OpenCode Usage
+Comment=Show OpenCode Go quota in the COSMIC panel
 Exec=cosmic-applet-opencode-usage %F
 Terminal=false
 Type=Application
 StartupNotify=true
 Icon=com.vasilvestre.CosmicAppletOpencodeUsage
 Categories=COSMIC;Utility;
-Keywords=OpenCode;Usage;Quota;Tracker;
+Keywords=OpenCode;OpenCode Go;Quota;Usage;Tracker;COSMIC;Panel;Applet;
 MimeType=inode/directory;
 NoDisplay=true
 X-CosmicApplet=true
